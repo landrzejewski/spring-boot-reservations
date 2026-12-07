@@ -1,34 +1,23 @@
-# Etap 02 – Spring Boot: wstrzykiwanie zależności (adnotacje)
+# Etap 03 – Spring AOP
 
-Punkt wyjścia: ten branch (`01-Application`). Rozwiązanie: branch `02-Spring-Boot-DI-annotation`.
+Punkt wyjścia: ten branch (`02-Spring-Boot-DI-java-config`). Rozwiązanie: branch `03-Spring-Boot-AOP`.
 
 ## Zadanie
-1. Przekształć projekt w aplikację Spring Boot (`spring-boot-starter-parent`, `spring-boot-starter`, `spring-boot-maven-plugin`).
-2. Usuń `HotelConfiguration` i `AddReservationAuditProxy` – beany mają być wykrywane przez skanowanie komponentów
-   (`@Service` dla przypadków użycia, `@Repository` dla repozytorium, `@Component` dla pozostałych adapterów).
-3. Konfiguracja numeracji pokoi ma trafić do `application.yml` i zostać zmapowana na rekord
-   `RoomNumberProperties` (`@ConfigurationProperties("hotel.room-numbers")`, rejestracja przez `@ConfigurationPropertiesScan`):
-   ```yaml
-   hotel:
-     room-numbers:
-       rooms-per-floor: 10
-       suite-start-number: 900
-   ```
-   Generatory mają dwa konstruktory (z `int` i z `RoomNumberProperties`) – wskaż Springowi właściwy przez `@Autowired`.
-4. Wybór generatora w `AddRoomUseCase`:
-   * `FloorRoomNumberGenerator` – `@Primary` (trafia do parametru bez kwalifikatora)
-   * `SequentialRoomNumberGenerator` – bean o nazwie `suiteRoomNumberGenerator`, wstrzykiwany przez `@Qualifier`
-5. Dodaj drugi adapter zdarzeń – `InMemoryReservationEventPublisher` (przechowuje historię zdarzeń).
-   `AddReservationUseCase` ma przyjmować `List<ReservationEventPublisher>` i publikować do wszystkich; kolejność ustal przez `@Order`.
-6. Dodaj metody cyklu życia `@PostConstruct` / `@PreDestroy` w `HashMapRoomRepository`.
-7. `Application` zawiera tylko `main`; scenariusz demonstracyjny przenieś do osobnego beana `HotelDemo implements CommandLineRunner`
-   (na końcu wypisz historię zdarzeń z `InMemoryReservationEventPublisher`).
+1. Dodaj zależność `spring-boot-starter-aspectj`.
+2. **Audyt** (`pl.training.common.audit`) – zastępuje `AddReservationAuditProxy` z etapu 01:
+   * adnotacja `@Audited("NAZWA_AKCJI")`, rekord `AuditEntry` (czas, akcja, wynik `SUCCESS`/`FAILURE`, szczegóły), bean `AuditLog` przechowujący wpisy
+   * `AuditAspect` (`@Order(1)`):
+     * nazwany pointcut `applicationLayer()` – `execution(public * pl.training.hotel.application..*(..))`
+     * `@AfterReturning` – połączenie `applicationLayer() && @annotation(audited)`, wiązanie adnotacji i zwróconej wartości (`returning`)
+     * `@AfterThrowing` – wiązanie wyjątku (`throwing`)
+   * oznacz `AddRoomUseCase.handle` (`ADD_ROOM`) i `AddReservationUseCase.handle` (`ADD_RESERVATION`)
+3. **Polityka pobytu** (`pl.training.hotel.adapters`):
+   * `StayPolicyProperties` (`hotel.stay-policy.max-nights: 14`)
+   * `StayPolicyAspect` – `@Before` na `AddReservationUseCase.handle` z wiązaniem argumentów `args(roomNumber, stayPeriod, guests)`;
+     zbyt długi pobyt → `StayPolicyViolationException`
+   * aspekt zarejestruj jako zwykły `@Bean` w `HotelConfiguration` (klasa ma tylko `@Aspect`, bez `@Component`)
+4. **Ograniczanie liczby wywołań** (`pl.training.common.aop`):
+   * `@Throttled(permits, periodInSeconds)` + `ThrottlingAspect` (`@Around`) – przesuwne okno czasowe per metoda, po przekroczeniu limitu `ThrottlingException`
+   * oznacz `GetRoomsUseCase.handle` – `@Throttled(permits = 3, periodInSeconds = 1)`
+5. W `HotelDemo` pokaż: rezerwację kolidującą, zbyt długi pobyt, przekroczenie limitu wywołań i liczbę wpisów audytu.
 
-## Do sprawdzenia
-* Co się stanie, gdy usuniesz `@Primary` z `FloorRoomNumberGenerator`? A gdy usuniesz `@Autowired` z konstruktora generatora?
-* Zmień `@Order` publisherów – czy zmieniła się kolejność publikacji?
-
-## Uruchomienie
-```
-mvn spring-boot:run
-```
