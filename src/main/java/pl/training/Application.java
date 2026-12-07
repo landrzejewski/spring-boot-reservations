@@ -2,6 +2,9 @@ package pl.training;
 
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import pl.training.common.PageSpec;
+import pl.training.common.aop.ThrottlingException;
+import pl.training.common.audit.AuditLog;
+import pl.training.hotel.adapters.StayPolicyViolationException;
 import pl.training.hotel.application.AddReservationUseCase;
 import pl.training.hotel.application.AddRoomUseCase;
 import pl.training.hotel.application.GetRoomUseCase;
@@ -44,14 +47,30 @@ public class Application {
             } catch (RoomNotAvailableException exception) {
                 LOGGER.info("Room %s is not available in the requested period".formatted(roomNumber.value()));
             }
+            try {
+                addReservationUseCase.handle(roomNumber, new StayPeriod(today.plusDays(10), today.plusDays(40)), 2);
+            } catch (StayPolicyViolationException exception) {
+                LOGGER.info(exception.getMessage());
+            }
 
             getRoomsUseCase.handle(new PageSpec(0, 10))
                     .content()
                     .forEach(room -> LOGGER.info(room.toString()));
 
+            for (int call = 0; call < 3; call++) {
+                try {
+                    getRoomsUseCase.handle(new PageSpec(0, 10));
+                } catch (ThrottlingException exception) {
+                    LOGGER.info(exception.getMessage());
+                }
+            }
+
             getRoomUseCase.handle(roomNumber)
                     .getReservations()
                     .forEach(reservation -> LOGGER.info(reservation.toString()));
+
+            var auditLog = container.getBean(AuditLog.class);
+            LOGGER.info("Audit log contains %d entries".formatted(auditLog.getEntries().size()));
         }
     }
 
