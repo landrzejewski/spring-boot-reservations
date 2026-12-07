@@ -4,11 +4,12 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
-import pl.training.hotel.adapters.AddReservationAuditProxy;
+import org.springframework.context.annotation.EnableAspectJAutoProxy;
 import pl.training.hotel.adapters.FloorRoomNumberGenerator;
 import pl.training.hotel.adapters.SequentialRoomNumberGenerator;
 import pl.training.hotel.application.*;
 
+@EnableAspectJAutoProxy
 @ComponentScan
 @Configuration
 public class HotelConfiguration {
@@ -27,7 +28,7 @@ public class HotelConfiguration {
     public AddReservationUseCase addReservationUseCase(DateTimeProvider dateTimeProvider,
                                                        ReservationEventPublisher reservationEventPublisher,
                                                        RoomRepository roomRepository) {
-        return new AddReservationAuditProxy(dateTimeProvider, reservationEventPublisher, roomRepository);
+        return new AddReservationUseCase(dateTimeProvider, reservationEventPublisher, roomRepository);
     }
 
     @Bean
