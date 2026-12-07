@@ -1,10 +1,6 @@
 package pl.training.hotel.application;
 
-import pl.training.hotel.domain.Money;
-import pl.training.hotel.domain.Room;
-import pl.training.hotel.domain.RoomId;
-import pl.training.hotel.domain.RoomNumber;
-import pl.training.hotel.domain.RoomType;
+import pl.training.hotel.domain.*;
 
 import static pl.training.hotel.domain.RoomType.SUITE;
 

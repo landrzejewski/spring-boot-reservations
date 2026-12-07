@@ -1,5 +1,6 @@
 package pl.training.hotel.adapters;
 
+import org.springframework.stereotype.Repository;
 import pl.training.common.PageSpec;
 import pl.training.common.ResultPage;
 import pl.training.hotel.application.RoomRepository;
@@ -11,6 +12,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
+@Repository
 public class HashMapRoomRepository implements RoomRepository {
 
     private final Map<RoomNumber, Room> data = new HashMap<>();
