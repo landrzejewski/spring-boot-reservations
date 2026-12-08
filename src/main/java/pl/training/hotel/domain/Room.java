@@ -25,6 +25,12 @@ public final class Room {
         this.revenue = new Money(ZERO, pricePerNight.currency());
     }
 
+    public Room(final RoomId id, final RoomNumber number, final RoomType type, final Money pricePerNight,
+                final List<Reservation> reservations) {
+        this(id, number, type, pricePerNight);
+        reservations.forEach(this::commit);
+    }
+
     public void registerReservation(final Reservation reservation) {
         validate(reservation);
         commit(reservation);

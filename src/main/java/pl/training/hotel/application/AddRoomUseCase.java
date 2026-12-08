@@ -1,10 +1,12 @@
 package pl.training.hotel.application;
 
+import org.springframework.transaction.annotation.Transactional;
 import pl.training.common.audit.Audited;
 import pl.training.hotel.domain.*;
 
 import static pl.training.hotel.domain.RoomType.SUITE;
 
+@Transactional
 public class AddRoomUseCase {
 
     private final RoomNumberGenerator standardRoomNumberGenerator;
