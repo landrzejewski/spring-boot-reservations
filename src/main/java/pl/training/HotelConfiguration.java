@@ -1,28 +1,18 @@
 package pl.training;
 
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.EnableAspectJAutoProxy;
-import org.springframework.context.annotation.PropertySource;
 import pl.training.hotel.adapters.FloorRoomNumberGenerator;
 import pl.training.hotel.adapters.SequentialRoomNumberGenerator;
 import pl.training.hotel.adapters.StayPolicyAspect;
 import pl.training.hotel.adapters.StayPolicyProperties;
 import pl.training.hotel.application.*;
 
-@PropertySource("classpath:application.properties")
-@EnableAspectJAutoProxy
-@ComponentScan
+@EnableConfigurationProperties(StayPolicyProperties.class)
 @Configuration
 public class HotelConfiguration {
-
-    @Bean
-    public StayPolicyProperties stayPolicyProperties(@Value("${hotel.stay-policy.max-nights}") int maxNights) {
-        return new StayPolicyProperties(maxNights);
-    }
 
     @Bean
     public StayPolicyAspect stayPolicyAspect(StayPolicyProperties stayPolicyProperties) {
